@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Caixinha · HelEngine</title>
+  <style>
+    :root{--bg:#e9e4da;--ink:#2b2622;--muted:#6f675e;--panel:#fbf8f2;--line:#d8d0c2;--blue:#2f5fd0;font-family:system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+    *{box-sizing:border-box}
+    body{margin:0;display:flex;flex-direction:column;height:100dvh;background:var(--bg)}
+    header{display:flex;align-items:center;gap:.8rem;padding:.5rem 1rem;background:var(--panel);border-bottom:1px solid var(--line)}
+    header strong{font-size:.95rem}
+    #helengine-status{font-size:.8rem;color:var(--muted);flex:1}
+    #estado{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+    canvas{display:block;width:100%;min-height:0;flex:1;outline:0}
+    #helengine-error{margin:0;padding:1rem;background:#482a2e;color:#ffe5e5;white-space:pre-wrap}
+    button{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.45rem .8rem;font:inherit;font-size:.85rem;cursor:pointer}
+    button:hover{border-color:var(--muted)}
+    button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+    button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+    #helengine-start{font-size:.75rem;padding:.3rem .6rem}
+    .bar{background:var(--panel);border-top:1px solid var(--line);padding:.6rem 1rem .8rem;display:flex;flex-direction:column;gap:.5rem}
+    .row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+    #play{width:2.6rem;font-size:1rem}
+    .track{position:relative;flex:1;min-width:12rem}
+    #scrub{width:100%;margin:0}
+    #marks{position:relative;height:.6rem}
+    #marks span{position:absolute;top:0;width:2px;height:.6rem;margin-left:-1px;background:var(--line);cursor:pointer}
+    #marks span.on{background:var(--ink)}
+    #step{font-size:.85rem;min-width:16rem}
+    #stepNum{color:var(--muted);margin-right:.4rem;font-variant-numeric:tabular-nums}
+    .spacer{flex:1}
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Caixinha</strong>
+    <span id="helengine-status" role="status">Carregando…</span>
+    <span id="estado" aria-live="off"></span>
+    <button id="helengine-start">Ativar áudio</button>
+  </header>
+  <canvas id="helengine-canvas" tabindex="0" aria-label="Quatro versões da caixinha"></canvas>
+  <pre id="helengine-error" role="alert" hidden></pre>
+  <div class="bar">
+    <div class="row">
+      <button id="play" aria-label="Reproduzir">▶</button>
+      <div class="track">
+        <input id="scrub" type="range" min="0" max="1" step="any" value="0" aria-label="Tempo da montagem">
+        <div id="marks"></div>
+      </div>
+    </div>
+    <div class="row">
+      <div id="step"><span id="stepNum"></span><span id="stepName"></span></div>
+      <span class="spacer"></span>
+      <button id="virar" aria-pressed="false">Mostrar o fundo</button>
+      <span id="versoes" class="row"></span>
+      <button id="todas" aria-pressed="true">Ver todas</button>
+    </div>
+  </div>
+  <script src="audio.js"></script><script src="helengine_webgpu.js"></script><script src="bootstrap.js"></script>
+  <script>
+  (() => {
+    const FPS = 24;
+    const DURATION = 510 / FPS;            // ultimo quadro da animacao exportada
+    const STEPS = __STEPS_JSON__;          // [quadro, nome] de build_caixinha.py
+    const VERSIONS = 4;
+    const scrub = document.getElementById('scrub');
+    const playBtn = document.getElementById('play');
+    const marks = document.getElementById('marks');
+    const stepNum = document.getElementById('stepNum');
+    const stepName = document.getElementById('stepName');
+    const virarBtn = document.getElementById('virar');
+    const todasBtn = document.getElementById('todas');
+    const versoesEl = document.getElementById('versoes');
+    const estadoEl = document.getElementById('estado');
+    scrub.max = String(DURATION);
+
+    let t = 0, playing = false, last = 0, flipped = false, focused = -1;
+    const versionButtons = [];
+
+    function post(channel, payload) { window.helengineHost.post(channel, String(payload)); }
+
+    function setTime(seconds) {
+      t = Math.min(Math.max(seconds, 0), DURATION);
+      scrub.value = String(t);
+      post('tempo', t.toFixed(4));
+      const frame = t * FPS;
+      let i = 0;
+      while (i + 1 < STEPS.length && frame >= STEPS[i + 1][0]) i++;
+      stepNum.textContent = (i + 1) + '/' + STEPS.length;
+      stepName.textContent = STEPS[i][1];
+      [...marks.children].forEach((m, k) => m.classList.toggle('on', k <= i));
+    }
+
+    function setPlaying(value) {
+      playing = value;
+      playBtn.textContent = playing ? '❚❚' : '▶';
+      playBtn.setAttribute('aria-label', playing ? 'Pausar' : 'Reproduzir');
+      if (playing) {
+        if (t >= DURATION) setTime(0);
+        last = performance.now();
+        requestAnimationFrame(tick);
+      }
+    }
+
+    // A pagina e dona do tempo: o motor so obedece "tempo".
+    function tick(now) {
+      if (!playing) return;
+      setTime(t + (now - last) / 1000);
+      last = now;
+      if (t >= DURATION) { setPlaying(false); return; }
+      requestAnimationFrame(tick);
+    }
+
+    function focus(i) {
+      focused = i;
+      versionButtons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+      todasBtn.setAttribute('aria-pressed', String(i < 0));
+      post('focar', i);
+    }
+
+    STEPS.forEach(([f, name]) => {
+      const s = document.createElement('span');
+      s.style.left = (f / FPS / DURATION * 100) + '%';
+      s.title = name;
+      s.addEventListener('click', () => { setPlaying(false); setTime(f / FPS); });
+      marks.appendChild(s);
+    });
+    for (let i = 0; i < VERSIONS; i++) {
+      const b = document.createElement('button');
+      b.textContent = 'Versão ' + (i + 1);
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', () => focus(i === focused ? -1 : i));
+      versoesEl.appendChild(b);
+      versionButtons.push(b);
+    }
+    todasBtn.addEventListener('click', () => focus(-1));
+    playBtn.addEventListener('click', () => setPlaying(!playing));
+    scrub.addEventListener('input', () => { setPlaying(false); setTime(Number(scrub.value)); });
+    virarBtn.addEventListener('click', () => {
+      flipped = !flipped;
+      virarBtn.textContent = flipped ? 'Mostrar a tampa' : 'Mostrar o fundo';
+      virarBtn.setAttribute('aria-pressed', String(flipped));
+      post('virar', flipped ? 1 : 0);
+    });
+    window.addEventListener('keydown', e => {
+      if (e.target === scrub) return;
+      if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+      if (e.key === 'ArrowRight') { setPlaying(false); setTime(t + 0.25); }
+      if (e.key === 'ArrowLeft') { setPlaying(false); setTime(t - 0.25); }
+      if (e.key === 'Escape') focus(-1);
+    });
+
+    // Resposta do motor: "estado" traz o tempo aplicado em milissegundos.
+    window.caixinhaEstados = [];
+    window.addEventListener('helengine-message', e => {
+      if (e.detail.channel !== 'estado') return;
+      window.caixinhaEstados.push(e.detail.payload);
+      estadoEl.textContent = 'motor: ' + (Number(e.detail.payload) / 1000).toFixed(2) + ' s';
+    });
+    window.caixinha = { setTime: s => { setPlaying(false); setTime(s); }, focus, post };
+
+    // Mensagens enviadas antes de a cena carregar se perdem; repete o estado ate o motor responder a primeira vez.
+    setTime(0);
+    const sync = setInterval(() => {
+      if (window.caixinhaEstados.length) { clearInterval(sync); return; }
+      post('tempo', t.toFixed(4)); post('virar', flipped ? 1 : 0); post('focar', focused);
+    }, 300);
+  })();
+  </script>
+</body>
+</html>

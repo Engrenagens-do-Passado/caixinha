@@ -1,0 +1,20 @@
+{
+  "projectFormatVersion": 1,
+  "name": "Caixinha",
+  "version": "1.0.0",
+  "requiredEngineVersion": "1.0.0\u002B7d5e78dcc7a5948cf8f3f23e9e6ffcd5f578390f",
+  "supportedPlatforms": [
+    "webgpu"
+  ],
+  "created": "2026-11-06T12:00:00Z",
+  "lastOpened": "2026-11-06T12:00:00Z",
+  "description": null,
+  "sceneRouting": {
+    "platforms": {
+      "webgpu": {
+        "bootSceneId": "Caixinha",
+        "sceneAliases": {}
+      }
+    }
+  }
+}

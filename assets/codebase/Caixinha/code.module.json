@@ -1,0 +1,7 @@
+{
+  "moduleId": "Caixinha",
+  "dependencyModuleIds": [],
+  "loadScopes": [ "always-loaded" ],
+  "moduleKind": "runtime",
+  "engineModules": [ "helengine.animation.runtime" ]
+}

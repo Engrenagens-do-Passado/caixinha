@@ -1,0 +1,29 @@
+{
+  "platforms": [
+    {
+      "platformId": "webgpu",
+      "render2DTextCommandReuseMemoryBudgetBytes": 0,
+      "selectedSceneReferences": [
+        {
+          "sourceKind": 1,
+          "relativePath": "scenes/Caixinha.helen",
+          "providerId": "",
+          "assetId": "ca000000000000000000000000000001",
+          "contentHash": "sha256:124d604228a20e0c8d740be66c44a24fc8c9249d9886523fa248d61d817f8e49"
+        }
+      ],
+      "sceneOrders": [
+        {
+          "sceneReference": {
+            "sourceKind": 1,
+            "relativePath": "scenes/Caixinha.helen",
+            "providerId": "",
+            "assetId": "ca000000000000000000000000000001",
+            "contentHash": "sha256:124d604228a20e0c8d740be66c44a24fc8c9249d9886523fa248d61d817f8e49"
+          },
+          "orderNumber": 1
+        }
+      ]
+    }
+  ]
+}

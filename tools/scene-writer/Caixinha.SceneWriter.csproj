@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Caixinha</AssemblyName>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <DefineConstants>$(DefineConstants);DESKTOP_PLATFORM</DefineConstants>
+    <HelengineRoot Condition="'$(HelengineRoot)' == ''">C:\dev\helworks\helengine</HelengineRoot>
+    <BaseOutputPath>C:\temp\caixinha-scaffold\bin\</BaseOutputPath>
+    <BaseIntermediateOutputPath>C:\temp\caixinha-scaffold\obj\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../assets/codebase/Caixinha/*.cs" Link="Runtime/%(Filename)%(Extension)" />
+    <ProjectReference Include="$(HelengineRoot)/engine/helengine.core/helengine.core.csproj" />
+    <ProjectReference Include="$(HelengineRoot)/engine/helengine.editor/helengine.editor.csproj" />
+    <ProjectReference Include="$(HelengineRoot)/engine/helengine.editor.portableimporter/helengine.editor.portableimporter.csproj" />
+  </ItemGroup>
+</Project>
